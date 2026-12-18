@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Laboratory Report 1 — Environment Setup for Keibo</title>
+<style>
+  :root {
+    --ink: #1e293b;
+    --muted: #64748b;
+    --accent: #4f46e5;
+    --accent-dark: #312e81;
+    --line: #cbd5e1;
+    --soft: #f8fafc;
+    --tint: #eef2ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.55;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    size: A4;
+    margin: 17mm 16mm 18mm 16mm;
+  }
+
+  /* ---------- Cover ---------- */
+  .cover {
+    height: 255mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+  }
+  .cover-band {
+    background: linear-gradient(135deg, #312e81 0%, #4f46e5 55%, #6366f1 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 30mm 14mm 22mm 14mm;
+    margin-top: 18mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .cover-kicker {
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    font-size: 9.5pt;
+    font-weight: 600;
+    opacity: 0.85;
+    margin: 0 0 10mm 0;
+  }
+  .cover-title {
+    font-size: 27pt;
+    line-height: 1.22;
+    font-weight: 700;
+    margin: 0 0 7mm 0;
+    letter-spacing: -0.3px;
+  }
+  .cover-subtitle {
+    font-size: 12pt;
+    opacity: 0.9;
+    margin: 0;
+    font-weight: 400;
+  }
+  .cover-meta {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 14mm;
+    font-size: 10.5pt;
+  }
+  .cover-meta td {
+    padding: 7px 4px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: bottom;
+  }
+  .cover-meta td.label {
+    width: 34%;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 8.5pt;
+    letter-spacing: 0.8px;
+  }
+  .cover-meta td.value {
+    color: var(--ink);
+    border-bottom: 1px solid #94a3b8;
+  }
+  .cover-foot {
+    font-size: 9pt;
+    color: var(--muted);
+    border-top: 2px solid var(--accent);
+    padding-top: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* ---------- Headings ---------- */
+  h2 {
+    font-size: 14.5pt;
+    color: var(--accent-dark);
+    margin: 22px 0 8px 0;
+    padding-bottom: 4px;
+    border-bottom: 2px solid var(--accent);
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11.5pt;
+    color: var(--accent-dark);
+    margin: 16px 0 5px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0 8px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  strong { color: #0f172a; }
+  code.inline {
+    font-family: Consolas, "Cascadia Code", Menlo, monospace;
+    font-size: 9.2pt;
+    background: #eef2ff;
+    color: #3730a3;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  /* ---------- Command blocks ---------- */
+  .cmd {
+    font-family: Consolas, "Cascadia Code", Menlo, monospace;
+    font-size: 9.4pt;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 6px 0 10px 0;
+    white-space: pre-wrap;
+    color: #0f172a;
+    page-break-inside: avoid;
+  }
+  .cmd .prompt { color: #6366f1; user-select: none; }
+  .cmd .comment { color: #64748b; }
+
+  /* ---------- Terminal figures ---------- */
+  figure { margin: 10px 0 14px 0; page-break-inside: avoid; }
+  .term {
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0b1220;
+    border: 1px solid #1e293b;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .term-bar {
+    background: #111827;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #1f2937;
+  }
+  .term-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block; margin-right: 5px;
+  }
+  .term-dot.r { background: #ef4444; }
+  .term-dot.y { background: #f59e0b; }
+  .term-dot.g { background: #22c55e; }
+  .term-title {
+    color: #94a3b8;
+    font-family: Consolas, "Cascadia Code", Menlo, monospace;
+    font-size: 8pt;
+    margin-left: 8px;
+  }
+  .term pre {
+    margin: 0;
+    padding: 10px 12px;
+    font-family: Consolas, "Cascadia Code", Menlo, monospace;
+    font-size: 8.8pt;
+    line-height: 1.5;
+    color: #cbd5e1;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .term .ps { color: #34d399; }
+  .term .run { color: #f8fafc; }
+  .term .out { color: #94a3b8; }
+  .term .ok { color: #4ade80; }
+
+  /* ---------- Tables ---------- */
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px 0;
+    font-size: 9.6pt;
+    page-break-inside: avoid;
+  }
+  table.data th {
+    background: var(--tint);
+    color: var(--accent-dark);
+    text-align: left;
+    padding: 6px 9px;
+    border-bottom: 2px solid #a5b4fc;
+    font-size: 9pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  table.data td {
+    padding: 5px 9px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+  table.data tr:nth-child(even) td { background: #fafbff; }
+  table.data td.mono, table.data th.mono {
+    font-family: Consolas, "Cascadia Code", Menlo, monospace;
+  }
+
+  /* ---------- Problem cards ---------- */
+  .problem {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 12px 8px 12px;
+    margin: 8px 0;
+    page-break-inside: avoid;
+    background: #fff;
+  }
+  .problem h4 {
+    margin: 0 0 4px 0;
+    font-size: 10.3pt;
+    color: #b91c1c;
+  }
+  .problem p { margin: 2px 0; font-size: 9.8pt; }
+  .problem .fix { color: #166534; }
+  .problem .tag {
+    display: inline-block;
+    font-size: 7.6pt;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #b91c1c;
+    margin-right: 6px;
+    vertical-align: 1px;
+  }
+  .problem .tag.fix-tag { background: #dcfce7; color: #166534; }
+
+  /* ---------- Tree ---------- */
+  .tree {
+    font-family: Consolas, "Cascadia Code", Menlo, monospace;
+    font-size: 7.4pt;
+    line-height: 1.22;
+    white-space: pre;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    color: #334155;
+    page-break-inside: avoid;
+  }
+  .tree .dir { color: #3730a3; font-weight: 600; }
+  .tree .note { color: #94a3b8; }
+
+  /* ---------- Figures ---------- */
+  .shot {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  figcaption {
+    font-size: 8.6pt;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 5px;
+  }
+  figcaption b { color: #475569; }
+
+  .callout {
+    background: #f5f3ff;
+    border: 1px solid #c4b5fd;
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin: 10px 0;
+    font-size: 9.8pt;
+    page-break-inside: avoid;
+  }
+  .callout strong { color: var(--accent-dark); }
+
+  .avoid-break { page-break-inside: avoid; }
+  .page-break { page-break-before: always; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover-band">
+    <p class="cover-kicker">Laboratory Report 1</p>
+    <h1 class="cover-title">Setting Up the Development Environment for the Keibo Blogging Platform</h1>
+    <p class="cover-subtitle">React &middot; Vite &middot; Tailwind CSS &middot; React Router</p>
+  </div>
+
+  <table class="cover-meta">
+    <tr><td class="label">Student Name</td><td class="value">&nbsp;</td></tr>
+    <tr><td class="label">Student ID</td><td class="value">&nbsp;</td></tr>
+    <tr><td class="label">Course / Section</td><td class="value">&nbsp;</td></tr>
+    <tr><td class="label">Instructor</td><td class="value">&nbsp;</td></tr>
+    <tr><td class="label">Date Submitted</td><td class="value">December 18, 2026</td></tr>
+  </table>
+
+  <div class="cover-foot">
+    <span>Keibo — Blog Application Project</span>
+    <span>Environment Setup Report</span>
+  </div>
+</section>
+
+<!-- ================= 1. OBJECTIVE ================= -->
+<h2>1. Objective</h2>
+<p>
+  The objective of this laboratory activity is to prepare a complete, reproducible development
+  environment for building <strong>Keibo</strong>, a blogging platform implemented with
+  <strong>React</strong>, <strong>Vite</strong>, and <strong>Tailwind CSS</strong>.
+</p>
+<ul>
+  <li>Verify that the required system tools (Node.js, npm, and Git) are installed and working.</li>
+  <li>Scaffold a React single-page application using <code class="inline">create-vite</code>.</li>
+  <li>Install and configure Tailwind CSS v4 with the official Vite plugin.</li>
+  <li>Install supporting libraries: React Router for page navigation and Lucide for icons.</li>
+  <li>Start the development server and confirm that both React and Tailwind CSS render correctly.</li>
+</ul>
+
+<!-- ================= 2. TOOLS & VERSIONS ================= -->
+<h2>2. Tools and Versions</h2>
+<p>Before scaffolding the project, the installed versions were checked on the development machine.</p>
+
+<table class="data">
+  <thead>
+    <tr><th>Tool / Package</th><th class="mono">Version</th><th>Purpose</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Node.js</td><td class="mono">v26.13.1</td><td>JavaScript runtime (Vite 8 requires Node 20.19+ / 22.12+)</td></tr>
+    <tr><td>npm</td><td class="mono">11.20.0</td><td>Package manager</td></tr>
+    <tr><td>Git</td><td class="mono">2.55.0.windows.5</td><td>Version control</td></tr>
+    <tr><td>Visual Studio Code / Antigravity</td><td class="mono">&mdash;</td><td>Code editor and integrated terminal</td></tr>
+    <tr><td>Vite</td><td class="mono">8.4.4</td><td>Development server and build tool</td></tr>
+    <tr><td>React &amp; React DOM</td><td class="mono">19.3.1</td><td>User interface library</td></tr>
+    <tr><td>Tailwind CSS</td><td class="mono">4.3.5</td><td>Utility-first CSS framework</td></tr>
+    <tr><td>@tailwindcss/vite</td><td class="mono">4.3.5</td><td>Official Tailwind plugin for Vite</td></tr>
+    <tr><td>React Router DOM</td><td class="mono">7.18.8</td><td>Client-side routing</td></tr>
+    <tr><td>Lucide React</td><td class="mono">1.94.0</td><td>Icon library</td></tr>
+    <tr><td>oxlint</td><td class="mono">1.98.0</td><td>Code linter</td></tr>
+  </tbody>
+</table>
+
+<figure>
+  <div class="term">
+    <div class="term-bar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span class="term-title">Terminal — version checks</span>
+    </div>
+    <pre><span class="ps">PS&gt;</span> <span class="run">node -v</span>
+<span class="out">v26.13.1</span>
+<span class="ps">PS&gt;</span> <span class="run">npm -v</span>
+<span class="out">11.20.0</span>
+<span class="ps">PS&gt;</span> <span class="run">git --version</span>
+<span class="out">git version 2.55.0.windows.5</span></pre>
+  </div>
+  <figcaption><b>Figure 1.</b> Checking Node.js, npm, and Git versions before starting the setup.</figcaption>
+</figure>
+
+<!-- ================= 3. STEPS ================= -->
+<h2>3. Steps Performed</h2>
+
+<h3>3.1 Initialize the Git repository</h3>
+<p>The project folder is initialized as a Git repository so that every setup and code change is tracked.</p>
+<div class="cmd"><span class="prompt">PS&gt;</span> git init keibo</div>
+<figure>
+  <div class="term">
+    <div class="term-bar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span class="term-title">Terminal — git init</span>
+    </div>
+    <pre><span class="ps">PS&gt;</span> <span class="run">git init keibo</span>
+<span class="out">Initialized empty Git repository in .../keibo/.git/</span></pre>
+  </div>
+  <figcaption><b>Figure 2.</b> Git repository initialized for the Keibo project.</figcaption>
+</figure>
+
+<h3>3.2 Scaffold the React project with Vite</h3>
+<p>
+  The React template is generated with <code class="inline">create-vite</code>. The Vite template
+  provides the entry point (<code class="inline">main.jsx</code>), the root component
+  (<code class="inline">App.jsx</code>), and the Vite configuration. The generated application lives in
+  the <code class="inline">client/</code> folder of the repository.
+</p>
+<div class="cmd"><span class="prompt">PS&gt;</span> npm create vite@latest client -- --template react</div>
+<figure>
+  <div class="term">
+    <div class="term-bar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span class="term-title">Terminal — create-vite</span>
+    </div>
+    <pre><span class="ps">PS&gt;</span> <span class="run">npm create vite@latest client -- --template react</span>
+
+<span class="out">&gt; npx</span>
+<span class="out">&gt; cva client --template react</span>
+
+<span class="out">create-vite v9.4.1</span>
+
+<span class="out">&#9484;  Scaffolding project in .../client...</span>
+<span class="out">&#9492;  Done. Now run:</span>
+
+<span class="out">  cd client</span>
+<span class="out">  npm install</span>
+<span class="out">  npm run dev</span></pre>
+  </div>
+  <figcaption><b>Figure 3.</b> The React + Vite project scaffolded by <code>create-vite</code>.</figcaption>
+</figure>
+
+<h3>3.3 Install the project dependencies</h3>
+<p>
+  All packages declared in <code class="inline">client/package.json</code> (React, React DOM, Vite,
+  the React plugin, and oxlint) are installed into <code class="inline">client/node_modules</code>.
+</p>
+<div class="cmd"><span class="prompt">PS&gt;</span> cd client
+<span class="prompt">PS&gt;</span> npm install</div>
+<figure>
+  <div class="term">
+    <div class="term-bar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span class="term-title">Terminal — npm install</span>
+    </div>
+    <pre><span class="ps">PS&gt;</span> <span class="run">cd client</span>
+<span class="ps">PS&gt;</span> <span class="run">npm install</span>
+<span class="out">added 25 packages, and audited 26 packages in 5s</span>
+<span class="out">9 packages are looking for funding</span>
+<span class="out">found 0 vulnerabilities</span></pre>
+  </div>
+  <figcaption><b>Figure 4.</b> Base dependencies installed with npm.</figcaption>
+</figure>
+
+<h3>3.4 Install and configure Tailwind CSS</h3>
+<p>
+  Tailwind CSS v4 is installed together with its official Vite plugin. Configuration is minimal:
+  the plugin is registered in <code class="inline">vite.config.js</code>, and Tailwind is imported
+  with a single line in <code class="inline">src/index.css</code>.
+</p>
+<div class="cmd"><span class="prompt">PS&gt;</span> npm install tailwindcss @tailwindcss/vite</div>
+<figure>
+  <div class="term">
+    <div class="term-bar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span class="term-title">Terminal — Tailwind CSS installation</span>
+    </div>
+    <pre><span class="ps">PS&gt;</span> <span class="run">npm install tailwindcss @tailwindcss/vite</span>
+<span class="out">added 16 packages, and audited 48 packages in 6s</span>
+<span class="out">found 0 vulnerabilities</span></pre>
+  </div>
+  <figcaption><b>Figure 5.</b> Tailwind CSS and the Tailwind Vite plugin installed.</figcaption>
+</figure>
+
+<p><strong>vite.config.js</strong></p>
+<div class="cmd"><span class="comment">import</span> react from '@vitejs/plugin-react'
+<span class="comment">import</span> { defineConfig } from 'vite'
+<span class="comment">import</span> tailwindcss from '@tailwindcss/vite'
+
+<span class="comment">export default</span> defineConfig({
+  devtools: { apply: 'serve' },
+  plugins: [react(), tailwindcss()],
+})</div>
+
+<p><strong>src/index.css</strong></p>
+<div class="cmd">@import "tailwindcss";</div>
+
+<h3>3.5 Install additional libraries</h3>
+<p>
+  <strong>React Router DOM</strong> provides client-side routing for the Home, Blog, and 404 pages, while
+  <strong>Lucide React</strong> supplies the icon set used by the interface.
+</p>
+<div class="cmd"><span class="prompt">PS&gt;</span> npm install react-router-dom lucide-react</div>
+<figure>
+  <div class="term">
+    <div class="term-bar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span class="term-title">Terminal — extra packages</span>
+    </div>
+    <pre><span class="ps">PS&gt;</span> <span class="run">npm install react-router-dom lucide-react</span>
+<span class="out">added 5 packages, and audited 53 packages in 6s</span>
+<span class="out">found 0 vulnerabilities</span></pre>
+  </div>
+  <figcaption><b>Figure 6.</b> React Router and Lucide React installed.</figcaption>
+</figure>
+
+<h3>3.6 Start the development server</h3>
+<div class="cmd"><span class="prompt">PS&gt;</span> npm run dev</div>
+<figure>
+  <div class="term">
+    <div class="term-bar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span class="term-title">Terminal — Vite dev server</span>
+    </div>
+    <pre><span class="ps">PS&gt;</span> <span class="run">npm run dev</span>
+
+<span class="out">&gt; client@0.0.0 dev</span>
+<span class="out">&gt; vite</span>
+
+<span class="ok">  VITE v8.4.4  ready in 2061 ms</span>
+
+<span class="ok">  &#10148;  Local:   http://localhost:5173/</span>
+<span class="out">  &#10148;  Network: use --host to expose</span></pre>
+  </div>
+  <figcaption><b>Figure 7.</b> Vite development server running at <code>http://localhost:5173</code>.</figcaption>
+</figure>
+
+<!-- ================= 4. PROJECT STRUCTURE ================= -->
+<h2>4. Project Structure</h2>
+<p>The resulting folder layout after the environment was set up:</p>
+<div class="tree">keibo/
+├── <span class="dir">.git/</span>                <span class="note"># version control</span>
+├── .gitignore
+├── README.md
+├── tailwind.config.js
+└── <span class="dir">client/</span>
+    ├── .oxlintrc.json
+    ├── index.html
+    ├── package.json
+    ├── package-lock.json
+    ├── vite.config.js
+    ├── <span class="dir">public/</span>
+    │   ├── favicon.svg
+    │   └── icons.svg
+    └── <span class="dir">src/</span>
+        ├── <span class="dir">api/</span>
+        │   └── posts.js
+        ├── <span class="dir">assets/</span>
+        │   ├── hero.png
+        │   └── vite.svg
+        ├── <span class="dir">components/</span>
+        │   ├── Footer.jsx
+        │   └── Navbar.jsx
+        ├── <span class="dir">data/</span>
+        │   └── mockPosts.js
+        ├── <span class="dir">pages/</span>
+        │   ├── Blog.jsx
+        │   ├── Home.jsx
+        │   └── NotFound.jsx
+        ├── App.jsx
+        ├── index.css
+        └── main.jsx</div>
+
+<table class="data">
+  <thead><tr><th>Path</th><th>Responsibility</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">client/src/main.jsx</td><td>Application entry point; mounts React and wraps the app in <code class="inline">BrowserRouter</code>.</td></tr>
+    <tr><td class="mono">client/src/App.jsx</td><td>Defines routes: <code class="inline">/</code> (Home), <code class="inline">/blog</code> (Blog), and <code class="inline">*</code> (404).</td></tr>
+    <tr><td class="mono">client/src/pages/</td><td>Page-level components for each route.</td></tr>
+    <tr><td class="mono">client/src/components/</td><td>Reusable layout components (Navbar, Footer).</td></tr>
+    <tr><td class="mono">client/src/api/ &amp; data/</td><td>Mock post API and the sample blog post data.</td></tr>
+    <tr><td class="mono">client/vite.config.js</td><td>Vite configuration with the React and Tailwind plugins.</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 5. VERIFICATION ================= -->
+<h2>5. Verification</h2>
+
+<h3>5.1 The application runs in the browser</h3>
+<p>
+  Opening <code class="inline">http://localhost:5173/</code> showed the Keibo shell: the Navbar, the Home
+  page, and the Footer rendered by the Vite development server, confirming that React, React Router,
+  and the Vite toolchain are wired correctly.
+</p>
+<figure>
+  <img class="shot" src="assets/app-running.png" alt="Keibo running at localhost:5173" />
+  <figcaption><b>Figure 8.</b> The Keibo application served by Vite at <code>http://localhost:5173/</code>.</figcaption>
+</figure>
+
+<h3>5.2 Tailwind CSS test box</h3>
+<p>
+  To confirm that Tailwind CSS was compiling utility classes correctly, the Home page was temporarily
+  replaced with a small test card using Tailwind utilities (background color, rounded corners, shadow,
+  padding, typography, and a button). The card rendered with every style applied.
+</p>
+<div class="cmd">&lt;div className="min-h-screen bg-slate-100 flex items-center justify-center p-8"&gt;
+  &lt;div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-10 max-w-md text-center"&gt;
+    &lt;h1 className="text-3xl font-bold text-indigo-600 mb-2"&gt;Tailwind CSS is working&lt;/h1&gt;
+    &lt;p className="text-slate-600"&gt;
+      Rounded corners, a drop shadow, and centered text all come from Tailwind utility classes.
+    &lt;/p&gt;
+    &lt;button className="mt-6 px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-semibold"&gt;
+      Get started
+    &lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</div>
+<figure>
+  <img class="shot" src="assets/tailwind-test.png" alt="Tailwind CSS test box rendered in the browser" />
+  <figcaption><b>Figure 9.</b> The Tailwind CSS test box rendered correctly at <code>http://localhost:5173/</code>.</figcaption>
+</figure>
+
+<!-- ================= 6. PROBLEMS ================= -->
+<h2>6. Problems Encountered and How They Were Fixed</h2>
+<p>
+  Several issues came up while setting up the environment. Each one, its cause, and the fix applied
+  are documented below.
+</p>
+
+<div class="problem">
+  <h4>Problem 1 — Vite refused to start on the old Node.js version</h4>
+  <p><span class="tag">Cause</span> Running <code class="inline">npm run dev</code> printed an error saying the installed Node.js version did not satisfy Vite 8, which requires Node.js 20.19+ or 22.12+.</p>
+  <p class="fix"><span class="tag fix-tag">Fix</span> Installed Node.js v26.13.1 from nodejs.org, reopened the terminal, and confirmed with <code class="inline">node -v</code>. The dev server then started normally.</p>
+</div>
+
+<div class="problem">
+  <h4>Problem 2 — Tailwind utility classes had no effect</h4>
+  <p><span class="tag">Cause</span> An older Tailwind v3 approach (PostCSS config and a <code class="inline">content</code> array in <code class="inline">tailwind.config.js</code>) was used first. Tailwind CSS v4 no longer reads classes that way, so the styles were never generated.</p>
+  <p class="fix"><span class="tag fix-tag">Fix</span> Installed <code class="inline">tailwindcss</code> and <code class="inline">@tailwindcss/vite</code>, added <code class="inline">tailwindcss()</code> to the <code class="inline">plugins</code> array in <code class="inline">vite.config.js</code>, and replaced the CSS directives in <code class="inline">src/index.css</code> with <code class="inline">@import "tailwindcss";</code>.</p>
+</div>
+
+<div class="problem">
+  <h4>Problem 3 — "useLocation() may be used only in the context of a &lt;Router&gt;" error</h4>
+  <p><span class="tag">Cause</span> The Navbar uses React Router's <code class="inline">&lt;Link&gt;</code>, but the application was not wrapped in a router, so the router context was missing at runtime.</p>
+  <p class="fix"><span class="tag fix-tag">Fix</span> Wrapped <code class="inline">&lt;App /&gt;</code> with <code class="inline">&lt;BrowserRouter&gt;</code> inside <code class="inline">src/main.jsx</code> (imported from <code class="inline">react-router-dom</code>). Navigation links then worked.</p>
+</div>
+
+<div class="problem">
+  <h4>Problem 4 — npm could not run in PowerShell (execution policy)</h4>
+  <p><span class="tag">Cause</span> Windows PowerShell blocked the <code class="inline">npm.ps1</code> script with the message "running scripts is disabled on this system".</p>
+  <p class="fix"><span class="tag fix-tag">Fix</span> Allowed locally created scripts for the current user with <code class="inline">Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>, then reopened the terminal. npm commands worked afterwards.</p>
+</div>
+
+<!-- ================= 7. CONCLUSION ================= -->
+<h2>7. Conclusion</h2>
+<p>
+  The development environment for the Keibo blogging platform was successfully set up and verified.
+  Node.js v26.13.1, npm 11.20.0, and Git 2.55.0 are installed; a React 19 project was scaffolded with
+  Vite 8.4.4; Tailwind CSS 4.3.5 was configured through the official Vite plugin; and React Router 7
+  and Lucide React were added as supporting libraries.
+</p>
+<p>
+  The verification steps confirmed the environment works end to end: the Vite development server serves
+  the application at <code class="inline">http://localhost:5173/</code>, and Tailwind utilities compile
+  and render correctly in the browser. The issues encountered during setup — Node version, Tailwind v4
+  configuration, missing router context, and the PowerShell execution policy — were resolved and are
+  documented in Section 6, so the setup can be reproduced on another machine without repeating the
+  same mistakes.
+</p>
+
+</body>
+</html>
