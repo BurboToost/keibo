@@ -1,11 +1,12 @@
 # Dependencies
 node_modules/
 
-# Build outputs
+# Build outputs & generated code
 dist/
 dist-ssr/
 build/
 .vite/
+server/generated/
 
 # Environment variables
 .env

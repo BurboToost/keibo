@@ -1,13 +1,13 @@
 # Keibo
 
-A React + Vite + Tailwind CSS blog application.
+A full-stack anonymous blog platform built with **React**, **Vite**, **Tailwind CSS**, **Express**, **Prisma ORM**, and **PostgreSQL**.
 
 ## Requirements (Prerequisites)
 
 Before running this project on a new device, make sure you have:
 
-- **Node.js** `v20.0.0` or higher (tested with `v26.13.1` and `npm 11.20.0`) — [Download Node.js](https://nodejs.org/)
-- **npm** (comes bundled with Node.js)
+- **Node.js** `v20.0.0` or higher — [Download Node.js](https://nodejs.org/)
+- **PostgreSQL** `v14+` (local PostgreSQL, Docker, or a hosted Postgres URL like Neon/Supabase/Prisma Postgres)
 - **Git** — [Download Git](https://git-scm.com/)
 
 ## Setup & Run on a New Device
@@ -18,26 +18,40 @@ Before running this project on a new device, make sure you have:
    cd keibo
    ```
 
-2. **Install client dependencies**
+2. **Configure & start the Backend (`server/`)**
+   ```bash
+   cd server
+   npm install
+   cp .env.example .env
+   ```
+   Edit `server/.env` and set your PostgreSQL connection string in `DATABASE_URL`. Then push the schema, seed the 5 initial posts, and start the API server:
+   ```bash
+   npx prisma generate
+   npx prisma db push
+   npm run db:seed
+   npm run dev
+   ```
+   The API runs on `http://localhost:5000`.
+
+3. **Install & start the Frontend (`client/`)**
+   Open a second terminal:
    ```bash
    cd client
    npm install
-   ```
-
-3. **Start the development server**
-   ```bash
    npm run dev
    ```
-   Open the local URL shown in the terminal (usually `http://localhost:5173`).
+   Open `http://localhost:5173` in your browser. Vite automatically proxies `/api/*` requests to `http://localhost:5000`.
 
-## Available Scripts (inside `client/`)
+## API Endpoints
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start Vite development server with HMR |
-| `npm run build` | Build production bundle into `client/dist/` |
-| `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run `oxlint` on the source files |
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/health` | Check server and PostgreSQL status |
+| `GET` | `/api/posts` | List posts (`?category=` and `?search=` supported) |
+| `GET` | `/api/posts/:slug` | Get a single post with comments and increment views |
+| `POST` | `/api/posts` | Create a new anonymous or named post |
+| `POST` | `/api/posts/:slug/like` | Increment post likes |
+| `POST` | `/api/posts/:slug/comments` | Add a comment to a post |
 
 ## Project Structure
 
@@ -45,15 +59,24 @@ Before running this project on a new device, make sure you have:
 keibo/
 ├── .gitignore
 ├── README.md
-└── client/
-    ├── public/
-    ├── src/
-    │   ├── api/
-    │   ├── data/
-    │   ├── App.jsx
-    │   ├── index.css
-    │   └── main.jsx
-    ├── index.html
-    ├── package.json
-    └── vite.config.js
+├── client/                     # React + Vite + Tailwind CSS frontend
+│   ├── src/
+│   │   ├── api/posts.js        # Fetch helpers for /api/posts
+│   │   ├── components/         # Navbar, Footer, PostCard
+│   │   ├── pages/              # Home, Blog, PostDetail, Write, NotFound
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   └── vite.config.js          # Includes /api -> localhost:5000 proxy
+└── server/                     # Express + Prisma + PostgreSQL backend
+    ├── prisma/
+    │   ├── schema.prisma       # Post and Comment models
+    │   └── seed.js             # Seeds initial posts
+    ├── prisma.config.mjs
+    ├── .env.example
+    └── src/
+        ├── db.js               # PrismaClient with @prisma/adapter-pg
+        ├── index.js            # Express app entry & health check
+        ├── middleware/
+        └── routes/posts.js     # REST endpoints with Zod validation
 ```
