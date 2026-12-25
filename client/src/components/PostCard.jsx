@@ -1,7 +1,17 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Heart, MessageCircle } from 'lucide-react';
+import { Bookmark, Eye, Heart, MessageCircle } from 'lucide-react';
+import { estimateReadTime, isBookmarked, toggleBookmark } from '../utils/bookmarks';
 
-function PostCard({ post }) {
+function PostCard({ post, onBookmarkChange }) {
+  const [saved, setSaved] = useState(() => isBookmarked(post.slug));
+
+  function handleBookmark() {
+    const next = toggleBookmark(post.slug);
+    setSaved(next.includes(post.slug));
+    if (onBookmarkChange) onBookmarkChange(next);
+  }
+
   return (
     <article className="group border-b border-[#E7E5E4] py-7 first:pt-2 last:border-b-0">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-[#57534E]">
@@ -10,6 +20,7 @@ function PostCard({ post }) {
         </span>
         <span>{post.date}</span>
         <span>by {post.author}</span>
+        <span>{estimateReadTime(post.body)}</span>
       </div>
 
       <h2 className="mb-2 text-2xl font-normal tracking-tight text-[#1C1917] transition-colors group-hover:text-[#0F766E]">
@@ -36,12 +47,25 @@ function PostCard({ post }) {
           </span>
         </div>
 
-        <Link
-          to={`/blog/${post.slug}`}
-          className="font-medium text-[#0F766E] hover:underline"
-        >
-          Read story
-        </Link>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={handleBookmark}
+            title={saved ? 'Remove bookmark' : 'Save for later'}
+            className={`inline-flex items-center gap-1 transition-colors ${
+              saved ? 'font-medium text-[#0F766E]' : 'text-[#57534E] hover:text-[#1C1917]'
+            }`}
+          >
+            <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-current' : ''}`} />
+            {saved ? 'Saved' : 'Save'}
+          </button>
+          <Link
+            to={`/blog/${post.slug}`}
+            className="font-medium text-[#0F766E] hover:underline"
+          >
+            Read story
+          </Link>
+        </div>
       </div>
     </article>
   );

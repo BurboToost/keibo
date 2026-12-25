@@ -18,12 +18,17 @@ async function request(url, options = {}) {
   return data;
 }
 
-export function getPosts({ category, search } = {}) {
+export function getPosts({ category, search, sort } = {}) {
   const params = new URLSearchParams();
   if (category && category !== 'all') params.set('category', category);
   if (search && search.trim()) params.set('search', search.trim());
+  if (sort && sort !== 'latest') params.set('sort', sort);
   const query = params.toString();
   return request(query ? `${API_BASE}?${query}` : API_BASE);
+}
+
+export function getMyPosts() {
+  return request(`${API_BASE}/mine`);
 }
 
 export function getPostBySlug(slug) {
@@ -33,6 +38,13 @@ export function getPostBySlug(slug) {
 export function createPost(payload) {
   return request(API_BASE, {
     method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updatePost(slug, payload) {
+  return request(`${API_BASE}/${encodeURIComponent(slug)}`, {
+    method: 'PUT',
     body: JSON.stringify(payload),
   });
 }
@@ -54,4 +66,14 @@ export function deletePost(slug) {
   return request(`${API_BASE}/${encodeURIComponent(slug)}`, {
     method: 'DELETE',
   });
+}
+
+export function deleteComment(slug, commentId) {
+  return request(`${API_BASE}/${encodeURIComponent(slug)}/comments/${commentId}`, {
+    method: 'DELETE',
+  });
+}
+
+export function getAdminOverview() {
+  return request('/api/admin/overview');
 }

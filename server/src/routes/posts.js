@@ -10,11 +10,22 @@ const createPostSchema = z.object({
   excerpt: z.string().trim().min(10, 'Excerpt must be at least 10 characters').max(280).optional(),
   category: z.enum(['personal', 'tech', 'life', 'education', 'motivation']),
   author: z.string().trim().max(50).optional(),
+  body: z.union([
+    z.array(z.string().trim().min(1)).min(1),
+    z.string().trim().min(20, 'Post content must be at least 20 characters'),
+  ]),
+});
+
+const updatePostSchema = z.object({
+  title: z.string().trim().min(3, 'Title must be at least 3 characters').max(140).optional(),
+  excerpt: z.string().trim().min(10, 'Excerpt must be at least 10 characters').max(280).optional(),
+  category: z.enum(['personal', 'tech', 'life', 'education', 'motivation']).optional(),
   body: z
     .union([
       z.array(z.string().trim().min(1)).min(1),
       z.string().trim().min(20, 'Post content must be at least 20 characters'),
-    ]),
+    ])
+    .optional(),
 });
 
 const createCommentSchema = z.object({
@@ -31,6 +42,15 @@ function slugify(text) {
     .replace(/-+/g, '-');
 }
 
+function normalizeParagraphs(body) {
+  return Array.isArray(body)
+    ? body
+    : body
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+}
+
 function serializePost(post) {
   return {
     id: post.id,
@@ -39,6 +59,7 @@ function serializePost(post) {
     excerpt: post.excerpt,
     category: post.category,
     author: post.author,
+    userId: post.userId ?? null,
     date: post.createdAt.toISOString().split('T')[0],
     views: post.views,
     likes: post.likes,
@@ -57,10 +78,10 @@ function serializePost(post) {
   };
 }
 
-// GET /api/posts?category=...&search=...
+// GET /api/posts?category=...&search=...&sort=latest|popular|most-liked
 router.get('/', async (req, res, next) => {
   try {
-    const { category, search } = req.query;
+    const { category, search, sort } = req.query;
     const where = {};
 
     if (category && category !== 'all') {
@@ -76,8 +97,29 @@ router.get('/', async (req, res, next) => {
       ];
     }
 
+    let orderBy = { createdAt: 'desc' };
+    if (sort === 'popular') orderBy = { views: 'desc' };
+    if (sort === 'most-liked') orderBy = { likes: 'desc' };
+
     const posts = await prisma.post.findMany({
       where,
+      orderBy,
+      include: {
+        _count: { select: { comments: true } },
+      },
+    });
+
+    res.json(posts.map(serializePost));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/posts/mine (Authenticated user's own posts)
+router.get('/mine', requireAuth, async (req, res, next) => {
+  try {
+    const posts = await prisma.post.findMany({
+      where: { userId: req.user.id },
       orderBy: { createdAt: 'desc' },
       include: {
         _count: { select: { comments: true } },
@@ -111,12 +153,7 @@ router.get('/:slug', async (req, res, next) => {
 router.post('/', optionalAuth, async (req, res, next) => {
   try {
     const parsed = createPostSchema.parse(req.body);
-    const paragraphs = Array.isArray(parsed.body)
-      ? parsed.body
-      : parsed.body
-          .split(/\n+/)
-          .map((p) => p.trim())
-          .filter(Boolean);
+    const paragraphs = normalizeParagraphs(parsed.body);
 
     const excerpt =
       parsed.excerpt ||
@@ -147,9 +184,57 @@ router.post('/', optionalAuth, async (req, res, next) => {
   }
 });
 
-// DELETE /api/posts/:slug (Admin only)
-router.delete('/:slug', requireAuth, requireAdmin, async (req, res, next) => {
+// PUT /api/posts/:slug (Post owner or Admin)
+router.put('/:slug', requireAuth, async (req, res, next) => {
   try {
+    const existing = await prisma.post.findUniqueOrThrow({
+      where: { slug: req.params.slug },
+    });
+
+    if (existing.userId !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'You do not have permission to edit this story' });
+    }
+
+    const parsed = updatePostSchema.parse(req.body);
+    const paragraphs = parsed.body ? normalizeParagraphs(parsed.body) : undefined;
+
+    const updated = await prisma.post.update({
+      where: { slug: req.params.slug },
+      data: {
+        ...(parsed.title ? { title: parsed.title } : {}),
+        ...(parsed.category ? { category: parsed.category } : {}),
+        ...(parsed.excerpt
+          ? { excerpt: parsed.excerpt }
+          : paragraphs
+            ? {
+                excerpt:
+                  paragraphs[0].length > 140 ? `${paragraphs[0].slice(0, 137)}...` : paragraphs[0],
+              }
+            : {}),
+        ...(paragraphs ? { body: paragraphs } : {}),
+      },
+      include: {
+        _count: { select: { comments: true } },
+      },
+    });
+
+    res.json(serializePost(updated));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/posts/:slug (Post owner or Admin)
+router.delete('/:slug', requireAuth, async (req, res, next) => {
+  try {
+    const existing = await prisma.post.findUniqueOrThrow({
+      where: { slug: req.params.slug },
+    });
+
+    if (existing.userId !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'You do not have permission to delete this story' });
+    }
+
     await prisma.post.delete({
       where: { slug: req.params.slug },
     });
@@ -199,6 +284,24 @@ router.post('/:slug/comments', async (req, res, next) => {
       content: comment.content,
       createdAt: comment.createdAt.toISOString(),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/posts/:slug/comments/:commentId (Admin only)
+router.delete('/:slug/comments/:commentId', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const commentId = Number(req.params.commentId);
+    if (!Number.isInteger(commentId)) {
+      return res.status(400).json({ error: 'Invalid comment ID' });
+    }
+
+    await prisma.comment.delete({
+      where: { id: commentId },
+    });
+
+    res.json({ deleted: true });
   } catch (err) {
     next(err);
   }

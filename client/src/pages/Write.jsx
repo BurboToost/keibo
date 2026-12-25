@@ -1,18 +1,48 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { createPost } from '../api/posts';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { createPost, getPostBySlug, updatePost } from '../api/posts';
+import { useAuth } from '../context/AuthContext';
 
 const CATEGORIES = ['personal', 'tech', 'life', 'education', 'motivation'];
 
 function Write() {
+  const { slug } = useParams();
+  const isEditing = Boolean(slug);
   const navigate = useNavigate();
+  const { user } = useAuth();
+
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('personal');
   const [author, setAuthor] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [body, setBody] = useState('');
+  const [loadingPost, setLoadingPost] = useState(isEditing);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!slug) return;
+    let cancelled = false;
+    getPostBySlug(slug)
+      .then((post) => {
+        if (cancelled) return;
+        setTitle(post.title);
+        setCategory(post.category);
+        setAuthor(post.author);
+        setExcerpt(post.excerpt);
+        setBody(Array.isArray(post.body) ? post.body.join('\n\n') : '');
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || 'Could not load story for editing.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingPost(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -21,27 +51,55 @@ function Write() {
     setSubmitting(true);
     setError('');
     try {
-      const created = await createPost({
-        title,
-        category,
-        author: author.trim() || undefined,
-        excerpt: excerpt.trim() || undefined,
-        body,
-      });
-      navigate(`/blog/${created.slug}`);
+      if (isEditing) {
+        const updated = await updatePost(slug, {
+          title,
+          category,
+          excerpt: excerpt.trim() || undefined,
+          body,
+        });
+        navigate(`/blog/${updated.slug}`);
+      } else {
+        const created = await createPost({
+          title,
+          category,
+          author: author.trim() || undefined,
+          excerpt: excerpt.trim() || undefined,
+          body,
+        });
+        navigate(`/blog/${created.slug}`);
+      }
     } catch (err) {
-      setError(err.message || 'Could not publish your post.');
+      setError(err.message || 'Could not save your story.');
     } finally {
       setSubmitting(false);
     }
   }
 
+  if (loadingPost) {
+    return (
+      <main className="mx-auto w-full max-w-3xl px-6 py-12">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 w-48 rounded bg-[#E7E5E4]" />
+          <div className="h-10 w-full rounded bg-[#E7E5E4]" />
+          <div className="h-48 w-full rounded bg-[#E7E5E4]" />
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
       <div className="border-b border-[#E7E5E4] pb-6">
-        <h1 className="text-4xl font-normal tracking-tight text-[#1C1917]">Write a story</h1>
+        <h1 className="text-4xl font-normal tracking-tight text-[#1C1917]">
+          {isEditing ? 'Edit story' : 'Write a story'}
+        </h1>
         <p className="mt-2 text-sm text-[#57534E]">
-          Leave the author name blank to publish anonymously. Separate paragraphs with blank lines.
+          {isEditing
+            ? 'Update your story title, category, summary, or content.'
+            : user
+              ? `Publishing as ${user.username} (or enter another name / leave blank).`
+              : 'Leave the author name blank to publish anonymously. Separate paragraphs with blank lines.'}
         </p>
       </div>
 
@@ -82,20 +140,22 @@ function Write() {
             </select>
           </div>
 
-          <div>
-            <label htmlFor="author" className="mb-1.5 block text-sm font-medium text-[#1C1917]">
-              Author (optional)
-            </label>
-            <input
-              id="author"
-              type="text"
-              value={author}
-              onChange={(e) => setAuthor(e.target.value)}
-              placeholder="Anonymous"
-              maxLength={50}
-              className="w-full rounded-lg border border-[#E7E5E4] bg-white px-4 py-2.5 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#0F766E] focus:outline-none"
-            />
-          </div>
+          {!isEditing && (
+            <div>
+              <label htmlFor="author" className="mb-1.5 block text-sm font-medium text-[#1C1917]">
+                Author (optional)
+              </label>
+              <input
+                id="author"
+                type="text"
+                value={author}
+                onChange={(e) => setAuthor(e.target.value)}
+                placeholder={user ? user.username : 'Anonymous'}
+                maxLength={50}
+                className="w-full rounded-lg border border-[#E7E5E4] bg-white px-4 py-2.5 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#0F766E] focus:outline-none"
+              />
+            </div>
+          )}
         </div>
 
         <div>
@@ -148,7 +208,7 @@ function Write() {
             disabled={submitting}
             className="rounded-full bg-[#0F766E] px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#115E59] disabled:opacity-60"
           >
-            {submitting ? 'Publishing...' : 'Publish'}
+            {submitting ? 'Saving...' : isEditing ? 'Save changes' : 'Publish'}
           </button>
         </div>
       </form>

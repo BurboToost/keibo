@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import prisma from './db.js';
+import adminRouter from './routes/admin.js';
 import authRouter from './routes/auth.js';
 import postsRouter from './routes/posts.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -37,6 +38,7 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
+app.use('/api/admin', adminRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/posts', postsRouter);
 

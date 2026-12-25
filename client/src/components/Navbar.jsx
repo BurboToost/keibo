@@ -30,10 +30,13 @@ function Navbar() {
 
           {user ? (
             <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#E7E5E4] bg-white px-3 py-1 text-xs font-medium text-[#1C1917]">
+              <Link
+                to={user.role === 'admin' ? '/admin' : '/profile'}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E5E4] bg-white px-3 py-1 text-xs font-medium text-[#1C1917] transition-colors hover:border-[#0F766E]"
+              >
                 {user.role === 'admin' && <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E]" />}
                 {user.username}
-              </span>
+              </Link>
               <button
                 type="button"
                 onClick={logout}

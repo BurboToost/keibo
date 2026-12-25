@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Heart, MessageCircle, Trash2 } from 'lucide-react';
-import { addComment, deletePost, getPostBySlug, likePost } from '../api/posts';
+import {
+  ArrowLeft,
+  Bookmark,
+  Check,
+  Eye,
+  Heart,
+  MessageCircle,
+  Pencil,
+  Share2,
+  Trash2,
+} from 'lucide-react';
+import { addComment, deleteComment, deletePost, getPostBySlug, likePost } from '../api/posts';
 import { useAuth } from '../context/AuthContext';
+import { estimateReadTime, isBookmarked, toggleBookmark } from '../utils/bookmarks';
 
 function PostDetail() {
   const { slug } = useParams();
@@ -12,6 +23,8 @@ function PostDetail() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [liking, setLiking] = useState(false);
+  const [saved, setSaved] = useState(() => isBookmarked(slug));
+  const [copied, setCopied] = useState(false);
 
   const [commentAuthor, setCommentAuthor] = useState('');
   const [commentText, setCommentText] = useState('');
@@ -20,12 +33,12 @@ function PostDetail() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError('');
-
     getPostBySlug(slug)
       .then((data) => {
-        if (!cancelled) setPost(data);
+        if (!cancelled) {
+          setPost(data);
+          setSaved(isBookmarked(data.slug));
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Post not found.');
@@ -39,6 +52,9 @@ function PostDetail() {
     };
   }, [slug]);
 
+  const canManagePost =
+    Boolean(user) && Boolean(post) && (user.role === 'admin' || post.userId === user.id);
+
   async function handleLike() {
     if (!post || liking) return;
     setLiking(true);
@@ -49,6 +65,50 @@ function PostDetail() {
       setError(err.message || 'Could not register like.');
     } finally {
       setLiking(false);
+    }
+  }
+
+  function handleBookmark() {
+    if (!post) return;
+    const next = toggleBookmark(post.slug);
+    setSaved(next.includes(post.slug));
+  }
+
+  async function handleShare() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  async function handleDeletePost() {
+    if (!post || !window.confirm('Delete this story permanently?')) return;
+    try {
+      await deletePost(post.slug);
+      navigate('/blog');
+    } catch (err) {
+      setError(err.message || 'Could not delete post.');
+    }
+  }
+
+  async function handleDeleteComment(commentId) {
+    if (!post || !window.confirm('Remove this response?')) return;
+    try {
+      await deleteComment(post.slug, commentId);
+      setPost((prev) =>
+        prev
+          ? {
+              ...prev,
+              comments: prev.comments.filter((c) => c.id !== commentId),
+              commentCount: Math.max(0, (prev.commentCount || 1) - 1),
+            }
+          : prev,
+      );
+    } catch (err) {
+      setCommentError(err.message || 'Could not remove response.');
     }
   }
 
@@ -130,6 +190,7 @@ function PostDetail() {
           </span>
           <span>{post.date}</span>
           <span>by {post.author}</span>
+          <span>{estimateReadTime(post.body)}</span>
         </div>
 
         <h1 className="text-3xl font-normal leading-tight tracking-tight text-[#1C1917] sm:text-4xl">
@@ -156,24 +217,48 @@ function PostDetail() {
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            {user?.role === 'admin' && (
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await deletePost(post.slug);
-                    navigate('/blog');
-                  } catch (err) {
-                    setError(err.message || 'Could not delete post.');
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-700 transition-colors hover:bg-red-100"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete
-              </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {canManagePost && (
+              <>
+                <Link
+                  to={`/edit/${post.slug}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D3D1] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1917] transition-colors hover:border-[#0F766E] hover:text-[#0F766E]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleDeletePost}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-medium text-red-700 transition-colors hover:bg-red-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              </>
             )}
+
+            <button
+              type="button"
+              onClick={handleBookmark}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
+                saved
+                  ? 'border-[#0F766E] bg-[#0F766E]/10 text-[#0F766E]'
+                  : 'border-[#D6D3D1] bg-white text-[#57534E] hover:text-[#1C1917]'
+              }`}
+            >
+              <Bookmark className={`h-3.5 w-3.5 ${saved ? 'fill-current' : ''}`} />
+              {saved ? 'Saved' : 'Save'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D3D1] bg-white px-3.5 py-2 text-xs font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+            >
+              {copied ? <Check className="h-3.5 w-3.5 text-[#0F766E]" /> : <Share2 className="h-3.5 w-3.5" />}
+              {copied ? 'Copied' : 'Share'}
+            </button>
 
             <button
               type="button"
@@ -198,7 +283,7 @@ function PostDetail() {
               type="text"
               value={commentAuthor}
               onChange={(e) => setCommentAuthor(e.target.value)}
-              placeholder="Name (optional — defaults to Anonymous)"
+              placeholder={user ? `Name (optional — defaults to Anonymous)` : 'Name (optional — defaults to Anonymous)'}
               maxLength={50}
               className="w-full rounded-lg border border-[#E7E5E4] bg-[#FAF8F5] px-3.5 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:border-[#0F766E] focus:outline-none"
             />
@@ -237,7 +322,18 @@ function PostDetail() {
             <div key={comment.id} className="border-b border-[#E7E5E4] pb-4 last:border-b-0">
               <div className="mb-1 flex items-center justify-between text-xs text-[#57534E]">
                 <span className="font-medium text-[#1C1917]">{comment.author}</span>
-                <span>{new Date(comment.createdAt).toLocaleDateString()}</span>
+                <div className="flex items-center gap-3">
+                  <span>{new Date(comment.createdAt).toLocaleDateString()}</span>
+                  {user?.role === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteComment(comment.id)}
+                      className="text-red-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
               <p className="text-sm leading-relaxed text-[#1C1917]">{comment.content}</p>
             </div>
